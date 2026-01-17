@@ -1,0 +1,67 @@
+services:
+  azure-ai-language:
+    container_name: azure-ai-language
+    image: mcr.microsoft.com/azure-cognitive-services/textanalytics/language:latest
+    environment:
+      - Eula=accept
+      - Billing=${AZURE_LANGUAGE_BILLING_ENDPOINT}
+      - ApiKey=${AZURE_LANGUAGE_API_KEY}
+      - Languages=${TRANSLATOR_LANGUAGES}
+      - LADINCLUSTER=true
+    ports:
+      - "5001:5000"
+    mem_limit: 6g
+    cpus: "2.0"
+    restart: unless-stopped
+
+  azure-ai-read:
+    container_name: azure-ai-read
+    image: mcr.microsoft.com/azure-cognitive-services/vision/read:latest
+    environment:
+      - Eula=accept
+      - Billing=${AZURE_VISION_BILLING_ENDPOINT}
+      - ApiKey=${AZURE_VISION_API_KEY}
+    ports:
+      - "5002:5000"
+    mem_limit: 16g
+    cpus: "8.0"
+    restart: unless-stopped
+
+  azure-ai-translator:
+    container_name: azure-ai-translator
+    image: mcr.microsoft.com/azure-cognitive-services/translator/text-translation:latest
+    environment:
+      - eula=accept
+      - billing=${AZURE_TRANSLATOR_BILLING_ENDPOINT}
+      - apikey=${AZURE_TRANSLATOR_API_KEY}
+      - Languages=${TRANSLATOR_LANGUAGES}
+      - ladurl=http://azure-ai-language:5000
+      - VISIONURL=http://azure-ai-read:5000
+    ports:
+      - "5000:5000"
+    volumes:
+      - ../.data/translator-models:/usr/local/models
+    depends_on:
+      - azure-ai-language
+      - azure-ai-read
+    mem_limit: 12g
+    cpus: "4.0"
+    restart: unless-stopped
+
+  streamlit-app:
+    container_name: streamlit-app
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    environment:
+      - TRANSLATOR_BASE_URL=http://azure-ai-translator:5000
+      - LANGUAGE_BASE_URL=http://azure-ai-language:5000
+      - READ_BASE_URL=http://azure-ai-read:5000
+      - APP_DATA_DIR=/app/.data
+    volumes:
+      - ../.data:/app/.data
+    ports:
+      - "8501:8501"
+    depends_on:
+      - azure-ai-translator
+    restart: unless-stopped

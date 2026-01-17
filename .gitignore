@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Streamlit
+.streamlit/
+
+# Env
+.env
+docker/.env
+
+# App data
+.data/
+
+# OS
+.DS_Store
+Thumbs.db
